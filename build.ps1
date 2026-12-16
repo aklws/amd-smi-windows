@@ -3,18 +3,24 @@
 # No HIP SDK needed: the HIP runtime (amdhip64_7.dll) ships with the AMD
 # driver in System32 and is loaded at runtime, so the exe has no HIP import.
 #
+# Output layout (versioned):
+#   dist\v<version>\amd-smi.exe            portable exe
+#   dist\v<version>\amd-smi-windows-setup-<version>.exe   NSIS installer (if makensis on PATH)
+#
 # Override paths if your setup differs:
-#   .\build.ps1 -AdlxSdk D:\adlx-sdk
+#   .\build.ps1 -AdlxSdk D:\adlx-sdk -Version 1.1.0
 #
 # The ADLX SDK is expected as a sibling directory `adlx-sdk` (clone of
 # https://github.com/GPUOpen-LibrariesAndSDKs/ADLX) unless -AdlxSdk is given.
 param(
-    [string]$AdlxSdk
+    [string]$AdlxSdk,
+    [string]$Version = "1.0.0"
 )
 
 $ErrorActionPreference = "Stop"
-$root = $PSScriptRoot
-$out  = Join-Path $root "build"
+$root  = $PSScriptRoot
+$obj   = Join-Path $root "build"
+$dist  = Join-Path $root "dist\v$Version"
 
 if (-not $AdlxSdk) { $AdlxSdk = Join-Path (Split-Path -Parent $root) "adlx-sdk" }
 if (-not (Test-Path $AdlxSdk)) { Write-Error "ADLX SDK not found at $AdlxSdk"; exit 1 }
@@ -38,11 +44,12 @@ $env:LIB = @((Join-Path $msvc "lib\x64"),
     (Join-Path $winsdk "Lib\$winver\ucrt\x64"),
     (Join-Path $winsdk "Lib\$winver\um\x64")) -join ";"
 
-New-Item -ItemType Directory -Force -Path $out | Out-Null
-Get-ChildItem "$out\*.obj" -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -Force $_.FullName }
+New-Item -ItemType Directory -Force -Path $obj  | Out-Null
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+Get-ChildItem "$obj\*.obj" -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -Force $_.FullName }
 
-Write-Host "[1/2] Compiling..."
-Push-Location $out
+Write-Host "[1/3] Compiling..."
+Push-Location $obj
 try {
     $compile = @("/nologo","/EHsc","/O2","/utf-8","/std:c++17","/D_UNICODE","/DUNICODE",
         "-I$AdlxSdk",
@@ -52,10 +59,36 @@ try {
     & $cl $compile
     if ($LASTEXITCODE -ne 0) { Write-Error "Compile failed"; exit 1 }
 
-    Write-Host "[2/2] Linking..."
-    & $cl /nologo main.obj gpudata.obj hipdyn.obj ADLXHelper.obj WinAPIs.obj /Fe:"$root\amd-smi.exe" /link /SUBSYSTEM:CONSOLE advapi32.lib shell32.lib
+    Write-Host "[2/3] Linking..."
+    & $cl /nologo main.obj gpudata.obj hipdyn.obj ADLXHelper.obj WinAPIs.obj /Fe:"$dist\amd-smi.exe" /link /SUBSYSTEM:CONSOLE advapi32.lib shell32.lib
     if ($LASTEXITCODE -ne 0) { Write-Error "Link failed"; exit 1 }
 }
 finally { Pop-Location }
 
-Write-Host "Done: $root\amd-smi.exe"
+# [3/3] NSIS installer, if makensis is available
+$makensis = Get-Command makensis -ErrorAction SilentlyContinue
+if (-not $makensis) {
+    foreach ($p in "C:\Program Files (x86)\NSIS\makensis.exe", "C:\Program Files\NSIS\makensis.exe") {
+        if (Test-Path $p) { $makensis = $p; break }
+    }
+}
+if ($makensis) {
+    Write-Host "[3/3] Building NSIS installer..."
+    Push-Location $root
+    try {
+        # installer.nsi writes straight to dist\v<Version>\
+        & $makensis "/DVERSION=$Version" installer.nsi 2>&1 | Out-Null
+        if (-not (Test-Path "$dist\amd-smi-windows-setup-$Version.exe")) {
+            Write-Warning "makensis ran but produced no installer"
+        }
+    }
+    finally { Pop-Location }
+} else {
+    Write-Warning "[3/3] makensis not found - skipping installer (exe only)"
+}
+
+Write-Host "Done:"
+Write-Host "  $dist\amd-smi.exe"
+if (Test-Path "$dist\amd-smi-windows-setup-$Version.exe") {
+    Write-Host "  $dist\amd-smi-windows-setup-$Version.exe"
+}

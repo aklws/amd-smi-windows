@@ -13,7 +13,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT License"
 
 Unicode True
-OutFile "amd-smi-windows-setup-${VERSION}.exe"
+; output the installer next to the exe it packages, under dist/v<VERSION>/
+OutFile "dist\v${VERSION}\amd-smi-windows-setup-${VERSION}.exe"
 RequestExecutionLevel admin
 
 ; ---------------- interface ----------------
@@ -179,7 +180,7 @@ Section "amd-smi" SecMain
   SetOutPath "$INSTDIR"
 
 
-  File "amd-smi.exe"
+  File "dist\v${VERSION}\amd-smi.exe"
   File "README.md"
   File "LICENSE"
 

@@ -82,6 +82,10 @@ amd-smi-windows\
 │   ├── hipdyn.cpp/.h     runtime-loaded HIP runtime (no SDK needed)
 ├── build.ps1             MSVC build script
 ├── installer.nsi         NSIS installer script
+├── dist\                 build output, versioned (git-ignored)
+│   └── v1.0.0\
+│       ├── amd-smi.exe
+│       └── amd-smi-windows-setup-1.0.0.exe
 ├── screenshot.png        README screenshot
 ├── README.md
 └── LICENSE               MIT
@@ -106,19 +110,19 @@ Then:
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-The script auto-detects the highest installed MSVC. Override the SDK path if
-yours differs:
+Output lands in `dist\v<version>\`:
 
-```powershell
-.\build.ps1 -AdlxSdk D:\adlx-sdk
+```
+dist\v1.0.0\amd-smi.exe                          portable, no installer
+dist\v1.0.0\amd-smi-windows-setup-1.0.0.exe      NSIS installer (if makensis found)
 ```
 
-### Build the installer
-
-With [NSIS](https://nsis.sourceforge.io/) installed:
+The script auto-detects the highest installed MSVC and builds the NSIS
+installer too when [NSIS](https://nsis.sourceforge.io/) is on PATH (or in a
+standard install location). Override the version or SDK path:
 
 ```powershell
-makensis installer.nsi    # -> amd-smi-windows-setup-1.0.0.exe
+.\build.ps1 -Version 1.1.0 -AdlxSdk D:\adlx-sdk
 ```
 
 ## How it works

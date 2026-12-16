@@ -151,7 +151,7 @@ static_assert(offsetof(DeviceProp, gcnArchName) == 1160, "");
 //static_assert(offsetof(DeviceProp, gcnArchName) == 1160, "");
 
 // Load amdhip64_7.dll (System32 copy shipped by the AMD driver). Returns
-// false if no HIP runtime is present ï¿?callers must then degrade gracefully.
+// false if no HIP runtime is present - callers must then degrade gracefully.
 bool load();
 void unload();
 bool loaded();
