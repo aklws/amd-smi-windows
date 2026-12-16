@@ -57,12 +57,17 @@ Want it somewhere else? Pick any folder in the wizard, or install silently to
 a custom path:
 
 ```powershell
-.\amd-smi-windows-setup-1.0.0.exe /S /D=C:\tools\amd-smi
+.\amd-smi-windows-setup-1.2.0.exe /S /D=C:\tools\amd-smi
 ```
 
 Uninstall via *Installed apps*, or run `uninstall-amd-smi.exe` from the
 install folder — it removes the files, the PATH entry and the registry keys,
 and leaves ROCm's own files untouched.
+
+**Upgrading**: run the new installer over an existing install. When the new
+version goes to a different folder than the previous one, a page lists the
+previous installation and asks to confirm its removal (files, uninstaller and
+PATH entry) before installing. Same-folder upgrades simply overwrite in place.
 
 ## Usage
 

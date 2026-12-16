@@ -173,13 +173,21 @@ static void printTableHeader(const std::string& drv, const std::string& hip) {
     recomputeGrid();
     std::cout << topRule() << "\n";
     {
+        // title row: three blocks spread left / center / right
+        //   | AMD-SMI v1.2.0          Driver: xx.xx      HIP: x.xx.x |
         PlainRow r;
-        std::string left = "AMD-SMI v" + std::string(TOOL_VERSION) + "    ";
-        std::string info = "Driver: " + drv + "  HIP: " + hip;
+        std::string left = " AMD-SMI v" + std::string(TOOL_VERSION);
+        std::string mid  = "Driver: " + drv;
+        std::string right = "HIP: " + hip;
         r.set(1, left);
-        size_t icol = G_C3 - 1 - info.size();
-        if (icol < G_C1) icol = G_C1;
-        r.set(icol, info);
+        // center the driver block in the content area (cols 1..G_C3-1)
+        size_t contentW = G_C3 - 1;
+        size_t midStart = (contentW > mid.size()) ? (contentW - mid.size()) / 2 : 1;
+        if (midStart > left.size() + 1) r.set(midStart, mid);
+        else r.set(left.size() + 2, mid);
+        // right block flush to the right edge
+        size_t rStart = (contentW > right.size()) ? contentW - right.size() : 1;
+        r.set(rStart, right);
         std::cout << r.str() << "\n";
     }
     std::cout << topRule() << "\n";      // nvidia-smi: '+---+' rule under the title row

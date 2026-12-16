@@ -2,6 +2,8 @@
 ; build:  makensis installer.nsi   ->   amd-smi-windows-setup-<ver>.exe
 
 !include "MUI2.nsh"
+!include "nsDialogs.nsh"
+!include "LogicLib.nsh"
 
 Name "amd-smi-windows"
 !define /ifndef VERSION "1.0.0"
@@ -21,6 +23,7 @@ RequestExecutionLevel admin
 !define MUI_WELCOMEPAGE_TITLE "amd-smi-windows ${VERSION} Setup"
 !define MUI_WELCOMEPAGE_TEXT "amd-smi for Windows - an nvidia-smi style GPU management tool built on AMD ADLX + HIP.$\r$\n$\r$\nWorks with just the AMD driver installed - no ROCm / HIP SDK needed.$\r$\nIf ROCm is present, amd-smi is installed next to it; otherwise into your user profile.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
+Page custom UpgradePageShow UpgradePageLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\amd-smi.exe"
@@ -35,6 +38,36 @@ RequestExecutionLevel admin
 
 Var HIPROOT
 Var HIPBIN
+Var OLDDIR          ; previous install folder (from HKCU\Software\amd-smi-windows)
+Var OLDDIR_VER      ; previous DisplayVersion (for the notice text)
+
+; ---------------- upgrade notice page ----------------
+; Shown only when an older amd-smi lives in a different folder than the new
+; install target: the old copy will be removed before installing.
+Function UpgradePageShow
+  StrCmp $OLDDIR "" 0 +2
+    Abort                                  ; nothing to clean up - skip the page
+  !insertmacro MUI_HEADER_TEXT "Upgrade: remove the previous installation" \
+      "amd-smi-windows is already installed in another folder."
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateLabel} 0 0 100% 24u "Setup found an existing amd-smi installation in a different folder:"
+  Pop $0
+  ${NSD_CreateLabel} 0 26u 100% 24u "$OLDDIR"
+  Pop $0
+  ${NSD_CreateLabel} 0 56u 100% 24u "$OLDDIR_VER"
+  Pop $0
+  ${NSD_CreateLabel} 0 84u 100% 56u "The old files, its uninstaller and its PATH entry will be deleted before the new version is installed into:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nClick Next to continue, or Cancel to abort."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function UpgradePageLeave
+  ; nothing to validate
+FunctionEnd
 
 ; ---------------- HIP / ROCm detection ----------------
 ; Finds the highest-version folder under %ProgramFiles%\AMD\ROCm that has a
@@ -172,6 +205,23 @@ Function .onInit
   ; no HIP found: fall back to a user-writable folder
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\amd-smi"
   InitDone:
+
+  ; --- previous installation (for the upgrade notice page) ---
+  StrCpy $OLDDIR ""
+  StrCpy $OLDDIR_VER ""
+  ReadRegStr $OLDDIR HKCU "Software\amd-smi-windows" "InstallDir"
+  StrCmp $OLDDIR "" NoOld
+  StrCmp $OLDDIR $INSTDIR NoOld        ; same folder: plain overwrite, no page
+  ; only show the page when the old folder still has our exe
+  IfFileExists "$OLDDIR\amd-smi.exe" 0 NoOld
+    ReadRegStr $OLDDIR_VER HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\amd-smi-windows" "DisplayVersion"
+    StrCmp $OLDDIR_VER "" 0 +2
+      StrCpy $OLDDIR_VER "(previous version)"
+    StrCpy $OLDDIR_VER "Previous version: $OLDDIR_VER"
+    Goto OldDone
+  NoOld:
+  StrCpy $OLDDIR ""
+  OldDone:
 FunctionEnd
 
 ; RemovePathEntry: stack = directory. Removes every PATH segment equal to it

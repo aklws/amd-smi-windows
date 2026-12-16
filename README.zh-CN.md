@@ -52,11 +52,15 @@ C:\Program Files\AMD\ROCm\<version>\bin\amd-smi.exe
 想装别处？向导里任选目录，或者静默安装到自定义路径：
 
 ```powershell
-.\amd-smi-windows-setup-1.0.0.exe /S /D=C:\tools\amd-smi
+.\amd-smi-windows-setup-1.2.0.exe /S /D=C:\tools\amd-smi
 ```
 
 卸载走 *安装的应用*，或运行安装目录下的 `uninstall-amd-smi.exe` ——
 它会删除文件、PATH 条目和注册表键，ROCm 自己的文件一概不动。
+
+**升级**：直接运行新版安装包即可。当新版安装目录与旧版不同时，向导会多出一页，
+列出旧安装位置并请用户确认删除（旧文件、卸载器、PATH 条目）后再安装；
+同一目录升级则直接原地覆盖。
 
 ## 用法
 
