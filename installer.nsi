@@ -1,4 +1,4 @@
-; amd-smi-windows NSIS installer
+﻿; amd-smi-windows NSIS installer
 ; build:  makensis installer.nsi   ->   amd-smi-windows-setup-<ver>.exe
 
 !include "MUI2.nsh"
@@ -20,21 +20,114 @@ OutFile "dist\v${VERSION}\amd-smi-windows-setup-${VERSION}.exe"
 RequestExecutionLevel admin
 
 ; ---------------- interface ----------------
-!define MUI_WELCOMEPAGE_TITLE "amd-smi-windows ${VERSION} Setup"
-!define MUI_WELCOMEPAGE_TEXT "amd-smi for Windows - an nvidia-smi style GPU management tool built on AMD ADLX + HIP.$\r$\n$\r$\nWorks with just the AMD driver installed - no ROCm / HIP SDK needed.$\r$\nIf ROCm is present, amd-smi is installed next to it; otherwise into your user profile.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TITLE "$(STR_WELCOME_TITLE)"
+!define MUI_WELCOMEPAGE_TEXT "$(STR_WELCOME_TEXT)"
 !insertmacro MUI_PAGE_WELCOME
 Page custom UpgradePageShow UpgradePageLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\amd-smi.exe"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "-L"
-!define MUI_FINISHPAGE_RUN_TEXT "Run 'amd-smi -L' now"
+!define MUI_FINISHPAGE_RUN_TEXT "$(STR_FINISH_RUN)"
 !define MUI_FINISHPAGE_SHOW_README "$INSTDIR\README.md"
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+
+; ---------------- languages ----------------
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "TradChinese"
+!insertmacro MUI_LANGUAGE "Japanese"
+!insertmacro MUI_LANGUAGE "Korean"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "Russian"
+
+; ---------------- localized UI strings ----------------
+; Welcome page
+LangString STR_WELCOME_TITLE ${LANG_ENGLISH}      "amd-smi-windows ${VERSION} Setup"
+LangString STR_WELCOME_TITLE ${LANG_SIMPCHINESE}  "amd-smi-windows ${VERSION} 安装"
+LangString STR_WELCOME_TITLE ${LANG_TRADCHINESE}  "amd-smi-windows ${VERSION} 安裝"
+LangString STR_WELCOME_TITLE ${LANG_JAPANESE}     "amd-smi-windows ${VERSION} セットアップ"
+LangString STR_WELCOME_TITLE ${LANG_KOREAN}       "amd-smi-windows ${VERSION} 설치"
+LangString STR_WELCOME_TITLE ${LANG_GERMAN}       "amd-smi-windows ${VERSION} Setup"
+LangString STR_WELCOME_TITLE ${LANG_FRENCH}       "amd-smi-windows ${VERSION} Installation"
+LangString STR_WELCOME_TITLE ${LANG_SPANISH}      "amd-smi-windows ${VERSION} Instalación"
+LangString STR_WELCOME_TITLE ${LANG_RUSSIAN}      "amd-smi-windows ${VERSION} Установка"
+
+LangString STR_WELCOME_TEXT ${LANG_ENGLISH} "amd-smi for Windows - an nvidia-smi style GPU management tool built on AMD ADLX + HIP.$\r$\n$\r$\nWorks with just the AMD driver installed - no ROCm / HIP SDK needed.$\r$\nIf ROCm is present, amd-smi is installed next to it; otherwise into your user profile.$\r$\n$\r$\nClick Next to continue."
+LangString STR_WELCOME_TEXT ${LANG_SIMPCHINESE} "amd-smi for Windows —— 基于 AMD ADLX + HIP 的 nvidia-smi 风格 GPU 管理工具。$\r$\n$\r$\n只需安装 AMD 驱动即可使用，无需 ROCm / HIP SDK。$\r$\n若检测到 ROCm，则安装到其旁边；否则安装到当前用户目录。$\r$\n$\r$\n点击“下一步”继续。"
+LangString STR_WELCOME_TEXT ${LANG_TRADCHINESE} "amd-smi for Windows —— 基於 AMD ADLX + HIP 的 nvidia-smi 風格 GPU 管理工具。$\r$\n$\r$\n只需安裝 AMD 驅動即可使用，無需 ROCm / HIP SDK。$\r$\n若偵測到 ROCm，則安裝到其旁邊；否則安裝到目前使用者目錄。$\r$\n$\r$\n點擊「下一步」繼續。"
+LangString STR_WELCOME_TEXT ${LANG_JAPANESE} "amd-smi for Windows - AMD ADLX + HIP をベースにした nvidia-smi 風の GPU 管理ツールです。$\r$\n$\r$\nAMD ドライバーのみで動作し、ROCm / HIP SDK は不要です。$\r$\nROCm が検出された場合はその隣に、なければユーザープロファイルにインストールします。$\r$\n$\r$\n次へをクリックして続行してください。"
+LangString STR_WELCOME_TEXT ${LANG_KOREAN} "amd-smi for Windows - AMD ADLX + HIP 기반의 nvidia-smi 스타일 GPU 관리 도구입니다.$\r$\n$\r$\nAMD 드라이버만 설치되어 있으면 동작하며 ROCm / HIP SDK는 필요 없습니다.$\r$\nROCm이 있으면 그 옆에 설치하고, 없으면 사용자 프로필에 설치합니다.$\r$\n$\r$\n계속하려면 다음을 클릭하세요."
+LangString STR_WELCOME_TEXT ${LANG_GERMAN} "amd-smi für Windows - ein GPU-Verwaltungstool im nvidia-smi-Stil auf Basis von AMD ADLX + HIP.$\r$\n$\r$\nFunktioniert nur mit dem AMD-Treiber - kein ROCm / HIP SDK erforderlich.$\r$\nWenn ROCm vorhanden ist, wird amd-smi daneben installiert, sonst in Ihr Benutzerprofil.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
+LangString STR_WELCOME_TEXT ${LANG_FRENCH} "amd-smi pour Windows - un outil de gestion GPU dans le style nvidia-smi, basé sur AMD ADLX + HIP.$\r$\n$\r$\nFonctionne avec le seul pilote AMD - aucun ROCm / HIP SDK requis.$\r$\nSi ROCm est présent, amd-smi est installé à côté ; sinon dans votre profil utilisateur.$\r$\n$\r$\nCliquez sur Suivant pour continuer."
+LangString STR_WELCOME_TEXT ${LANG_SPANISH} "amd-smi para Windows - una herramienta de gestión de GPU al estilo nvidia-smi basada en AMD ADLX + HIP.$\r$\n$\r$\nFunciona solo con el controlador AMD instalado - no se necesita ROCm / HIP SDK.$\r$\nSi ROCm está presente, amd-smi se instala junto a él; si no, en su perfil de usuario.$\r$\n$\r$\nHaga clic en Siguiente para continuar."
+LangString STR_WELCOME_TEXT ${LANG_RUSSIAN} "amd-smi для Windows - инструмент управления GPU в стиле nvidia-smi на основе AMD ADLX + HIP.$\r$\n$\r$\nРаботает с одним драйвером AMD - ROCm / HIP SDK не нужен.$\r$\nЕсли ROCm установлен, amd-smi ставится рядом с ним; иначе в профиль пользователя.$\r$\n$\r$\nНажмите Далее, чтобы продолжить."
+
+LangString STR_FINISH_RUN ${LANG_ENGLISH}     "Run 'amd-smi -L' now"
+LangString STR_FINISH_RUN ${LANG_SIMPCHINESE} "立即运行 'amd-smi -L'"
+LangString STR_FINISH_RUN ${LANG_TRADCHINESE} "立即執行 'amd-smi -L'"
+LangString STR_FINISH_RUN ${LANG_JAPANESE}    "'amd-smi -L' を今すぐ実行"
+LangString STR_FINISH_RUN ${LANG_KOREAN}      "'amd-smi -L' 지금 실행"
+LangString STR_FINISH_RUN ${LANG_GERMAN}      "'amd-smi -L' jetzt ausführen"
+LangString STR_FINISH_RUN ${LANG_FRENCH}      "Exécuter 'amd-smi -L' maintenant"
+LangString STR_FINISH_RUN ${LANG_SPANISH}     "Ejecutar 'amd-smi -L' ahora"
+LangString STR_FINISH_RUN ${LANG_RUSSIAN}     "Запустить 'amd-smi -L' сейчас"
+
+; Upgrade notice page
+LangString STR_UPG_HEADER ${LANG_ENGLISH}     "Upgrade: remove the previous installation"
+LangString STR_UPG_HEADER ${LANG_SIMPCHINESE} "升级：卸载旧版本"
+LangString STR_UPG_HEADER ${LANG_TRADCHINESE} "升級：移除舊版本"
+LangString STR_UPG_HEADER ${LANG_JAPANESE}    "アップグレード: 以前のインストールを削除"
+LangString STR_UPG_HEADER ${LANG_KOREAN}      "업그레이드: 이전 설치 제거"
+LangString STR_UPG_HEADER ${LANG_GERMAN}      "Upgrade: vorherige Installation entfernen"
+LangString STR_UPG_HEADER ${LANG_FRENCH}      "Mise à niveau : supprimer l'installation précédente"
+LangString STR_UPG_HEADER ${LANG_SPANISH}     "Actualización: eliminar la instalación anterior"
+LangString STR_UPG_HEADER ${LANG_RUSSIAN}     "Обновление: удалить предыдущую установку"
+
+LangString STR_UPG_SUBHEADER ${LANG_ENGLISH}     "amd-smi-windows is already installed in another folder."
+LangString STR_UPG_SUBHEADER ${LANG_SIMPCHINESE} "检测到 amd-smi-windows 已安装在另一个目录中。"
+LangString STR_UPG_SUBHEADER ${LANG_TRADCHINESE} "偵測到 amd-smi-windows 已安裝在另一個目錄中。"
+LangString STR_UPG_SUBHEADER ${LANG_JAPANESE}    "amd-smi-windows は別のフォルダーにインストールされています。"
+LangString STR_UPG_SUBHEADER ${LANG_KOREAN}      "amd-smi-windows가 다른 폴더에 이미 설치되어 있습니다."
+LangString STR_UPG_SUBHEADER ${LANG_GERMAN}      "amd-smi-windows ist bereits in einem anderen Ordner installiert."
+LangString STR_UPG_SUBHEADER ${LANG_FRENCH}      "amd-smi-windows est déjà installé dans un autre dossier."
+LangString STR_UPG_SUBHEADER ${LANG_SPANISH}     "amd-smi-windows ya está instalado en otra carpeta."
+LangString STR_UPG_SUBHEADER ${LANG_RUSSIAN}     "amd-smi-windows уже установлен в другую папку."
+
+LangString STR_UPG_FOUND ${LANG_ENGLISH}     "Setup found an existing amd-smi installation in a different folder:"
+LangString STR_UPG_FOUND ${LANG_SIMPCHINESE} "安装程序在另一个目录中发现了现有的 amd-smi 安装："
+LangString STR_UPG_FOUND ${LANG_TRADCHINESE} "安裝程式在另一個目錄中發現了現有的 amd-smi 安裝："
+LangString STR_UPG_FOUND ${LANG_JAPANESE}    "別のフォルダーに既存の amd-smi インストールが見つかりました:"
+LangString STR_UPG_FOUND ${LANG_KOREAN}      "다른 폴더에서 기존 amd-smi 설치를 찾았습니다:"
+LangString STR_UPG_FOUND ${LANG_GERMAN}      "Setup hat eine bestehende amd-smi-Installation in einem anderen Ordner gefunden:"
+LangString STR_UPG_FOUND ${LANG_FRENCH}      "Le programme d'installation a trouvé une installation amd-smi existante dans un autre dossier :"
+LangString STR_UPG_FOUND ${LANG_SPANISH}     "El programa de instalación encontró una instalación existente de amd-smi en otra carpeta:"
+LangString STR_UPG_FOUND ${LANG_RUSSIAN}     "Установщик обнаружил существующую установку amd-smi в другой папке:"
+
+LangString STR_UPG_PREV ${LANG_ENGLISH}     "Previous version: "
+LangString STR_UPG_PREV ${LANG_SIMPCHINESE} "旧版本："
+LangString STR_UPG_PREV ${LANG_TRADCHINESE} "舊版本："
+LangString STR_UPG_PREV ${LANG_JAPANESE}    "以前のバージョン: "
+LangString STR_UPG_PREV ${LANG_KOREAN}      "이전 버전: "
+LangString STR_UPG_PREV ${LANG_GERMAN}      "Vorherige Version: "
+LangString STR_UPG_PREV ${LANG_FRENCH}      "Version précédente : "
+LangString STR_UPG_PREV ${LANG_SPANISH}     "Versión anterior: "
+LangString STR_UPG_PREV ${LANG_RUSSIAN}     "Предыдущая версия: "
+
+LangString STR_UPG_TEXT ${LANG_ENGLISH}     "The old files, its uninstaller and its PATH entry will be deleted before the new version is installed into:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nClick Next to continue, or Cancel to abort."
+LangString STR_UPG_TEXT ${LANG_SIMPCHINESE} "旧文件、卸载程序及其 PATH 条目将被删除，然后安装新版本到：$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\n点击“下一步”继续，或点击“取消”中止。"
+LangString STR_UPG_TEXT ${LANG_TRADCHINESE} "舊檔案、解除安裝程式及其 PATH 項目將被刪除，然後安裝新版本到：$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\n點擊「下一步」繼續，或點擊「取消」中止。"
+LangString STR_UPG_TEXT ${LANG_JAPANESE}    "新しいバージョンを次の場所にインストールする前に、古いファイル、アンインストーラー、PATH エントリが削除されます:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\n次へで続行、キャンセルで中止します。"
+LangString STR_UPG_TEXT ${LANG_KOREAN}      "새 버전을 다음 위치에 설치하기 전에 이전 파일, 제거 프로그램, PATH 항목이 삭제됩니다:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\n계속하려면 다음, 중지하려면 취소를 클릭하세요."
+LangString STR_UPG_TEXT ${LANG_GERMAN}      "Die alten Dateien, der Uninstaller und der PATH-Eintrag werden gelöscht, bevor die neue Version installiert wird in:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nKlicken Sie auf Weiter oder auf Abbrechen."
+LangString STR_UPG_TEXT ${LANG_FRENCH}      "Les anciens fichiers, son désinstalleur et son entrée PATH seront supprimés avant l'installation de la nouvelle version dans :$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nCliquez sur Suivant ou sur Annuler."
+LangString STR_UPG_TEXT ${LANG_SPANISH}     "Los archivos antiguos, su desinstalador y su entrada PATH se eliminarán antes de instalar la nueva versión en:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nHaga clic en Siguiente para continuar o en Cancelar para abortar."
+LangString STR_UPG_TEXT ${LANG_RUSSIAN}     "Старые файлы, деинсталлятор и запись PATH будут удалены перед установкой новой версии в:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nНажмите Далее для продолжения или Отмена для отмены."
 
 Var HIPROOT
 Var HIPBIN
@@ -47,20 +140,19 @@ Var OLDDIR_VER      ; previous DisplayVersion (for the notice text)
 Function UpgradePageShow
   StrCmp $OLDDIR "" 0 +2
     Abort                                  ; nothing to clean up - skip the page
-  !insertmacro MUI_HEADER_TEXT "Upgrade: remove the previous installation" \
-      "amd-smi-windows is already installed in another folder."
+  !insertmacro MUI_HEADER_TEXT "$(STR_UPG_HEADER)" "$(STR_UPG_SUBHEADER)"
   nsDialogs::Create 1018
   Pop $0
   ${If} $0 == error
     Abort
   ${EndIf}
-  ${NSD_CreateLabel} 0 0 100% 24u "Setup found an existing amd-smi installation in a different folder:"
+  ${NSD_CreateLabel} 0 0 100% 24u "$(STR_UPG_FOUND)"
   Pop $0
   ${NSD_CreateLabel} 0 26u 100% 24u "$OLDDIR"
   Pop $0
   ${NSD_CreateLabel} 0 56u 100% 24u "$OLDDIR_VER"
   Pop $0
-  ${NSD_CreateLabel} 0 84u 100% 56u "The old files, its uninstaller and its PATH entry will be deleted before the new version is installed into:$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nClick Next to continue, or Cancel to abort."
+  ${NSD_CreateLabel} 0 84u 100% 56u "$(STR_UPG_TEXT)"
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -190,6 +282,28 @@ Function VerGt
 FunctionEnd
 
 Function .onInit
+  ; --- pick the UI language from the system default UI language ---
+  ; HKLM\...\Nls\Language\Default is a hex LCID string ("0804" = zh-CN,
+  ; "0411" = ja-JP, ...). Unknown languages fall back to English.
+  StrCpy $LANGUAGE ${LANG_ENGLISH}
+  ReadRegStr $1 HKLM "SYSTEM\CurrentControlSet\Control\Nls\Language" "Default"
+  StrCmp $1 "0804" 0 +2
+    StrCpy $LANGUAGE ${LANG_SIMPCHINESE}
+  StrCmp $1 "0404" 0 +2
+    StrCpy $LANGUAGE ${LANG_TRADCHINESE}
+  StrCmp $1 "0411" 0 +2
+    StrCpy $LANGUAGE ${LANG_JAPANESE}
+  StrCmp $1 "0412" 0 +2
+    StrCpy $LANGUAGE ${LANG_KOREAN}
+  StrCmp $1 "0407" 0 +2
+    StrCpy $LANGUAGE ${LANG_GERMAN}
+  StrCmp $1 "040C" 0 +2
+    StrCpy $LANGUAGE ${LANG_FRENCH}
+  StrCmp $1 "0C0A" 0 +2
+    StrCpy $LANGUAGE ${LANG_SPANISH}
+  StrCmp $1 "0419" 0 +2
+    StrCpy $LANGUAGE ${LANG_RUSSIAN}
+
   ; Always detect HIP - we need it for the DLL copy source even when the
   ; user picked a custom /DIR= install location.
   Call FindHipRoot
@@ -216,8 +330,8 @@ Function .onInit
   IfFileExists "$OLDDIR\amd-smi.exe" 0 NoOld
     ReadRegStr $OLDDIR_VER HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\amd-smi-windows" "DisplayVersion"
     StrCmp $OLDDIR_VER "" 0 +2
-      StrCpy $OLDDIR_VER "(previous version)"
-    StrCpy $OLDDIR_VER "Previous version: $OLDDIR_VER"
+      StrCpy $OLDDIR_VER "?"
+    StrCpy $OLDDIR_VER "$(STR_UPG_PREV)$OLDDIR_VER"
     Goto OldDone
   NoOld:
   StrCpy $OLDDIR ""
@@ -343,9 +457,10 @@ Section "amd-smi" SecMain
 
   WriteUninstaller "$INSTDIR\uninstall-amd-smi.exe"
 
-  ; remember install location
+  ; remember install location and the chosen UI language (for the uninstaller)
   WriteRegStr HKCU "Software\amd-smi-windows" "" "$INSTDIR"
   WriteRegStr HKCU "Software\amd-smi-windows" "InstallDir" "$INSTDIR"
+  WriteRegDWORD HKCU "Software\amd-smi-windows" "Language" $LANGUAGE
 
   ; Add/Remove Programs entry
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\amd-smi-windows" "DisplayName" "amd-smi-windows"
@@ -479,3 +594,31 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\amd-smi-windows"
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\amd-smi-windows"
 SectionEnd
+; ---------------- uninstaller language ----------------
+; Pick the language stored at install time; fall back to the system UI
+; language; fall back to English.
+Function un.onInit
+  StrCpy $LANGUAGE ${LANG_ENGLISH}
+  ReadRegDWORD $1 HKCU "Software\amd-smi-windows" "Language"
+  StrCmp $1 "" un_syslang
+    StrCpy $LANGUAGE $1
+    Return
+  un_syslang:
+  ReadRegStr $1 HKLM "SYSTEM\CurrentControlSet\Control\Nls\Language" "Default"
+  StrCmp $1 "0804" 0 +2
+    StrCpy $LANGUAGE ${LANG_SIMPCHINESE}
+  StrCmp $1 "0404" 0 +2
+    StrCpy $LANGUAGE ${LANG_TRADCHINESE}
+  StrCmp $1 "0411" 0 +2
+    StrCpy $LANGUAGE ${LANG_JAPANESE}
+  StrCmp $1 "0412" 0 +2
+    StrCpy $LANGUAGE ${LANG_KOREAN}
+  StrCmp $1 "0407" 0 +2
+    StrCpy $LANGUAGE ${LANG_GERMAN}
+  StrCmp $1 "040C" 0 +2
+    StrCpy $LANGUAGE ${LANG_FRENCH}
+  StrCmp $1 "0C0A" 0 +2
+    StrCpy $LANGUAGE ${LANG_SPANISH}
+  StrCmp $1 "0419" 0 +2
+    StrCpy $LANGUAGE ${LANG_RUSSIAN}
+FunctionEnd
