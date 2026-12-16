@@ -8,7 +8,7 @@ Windows port built on the building blocks AMD exposes on Windows:
 **ADLX** (telemetry), **HIP Runtime** (device info) and **PDH performance
 counters** (per-process VRAM).
 
-![amd-smi running on RX 9070 XT](screenshot.png)
+![amd-smi running on RX 9070 XT](screenshot.gif)
 
 ## Features
 
@@ -103,6 +103,8 @@ amd-smi-windows\
 │   ├── layout.h          pure presentation logic (shared with tests)
 ├── tests\
 │   └── test_logic.cpp    unit tests for layout.h (no Windows SDK needed)
+├── tools\
+│   └── gen_gif.py        re-render screenshot.gif from live amd-smi output
 ├── CMakeLists.txt        CMake build (MSVC or MinGW, native or cross)
 ├── build.ps1             MSVC build script
 ├── fetch-adlx-sdk.sh     one-time ADLX SDK fetch for CMake builds
@@ -111,7 +113,7 @@ amd-smi-windows\
 │   └── v1.2.0\
 │       ├── amd-smi.exe
 │       └── amd-smi-windows-setup-1.2.0.exe
-├── screenshot.png        README screenshot
+├── screenshot.gif        README demo (animated, from tools/gen_gif.py)
 ├── README.md             English (this file)
 ├── README.zh-CN.md       简体中文
 └── LICENSE               MIT

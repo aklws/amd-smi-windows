@@ -7,7 +7,7 @@ AMD 官方的 `amd-smi` 只支持 Linux；这是一个从零编写的 Windows �
 基于 AMD 在 Windows 上开放的三套组件构建：**ADLX**（遥测）、
 **HIP Runtime**（设备信息）、**PDH 性能计数器**（每进程显存）。
 
-![amd-smi 在 RX 9070 XT 上运行](screenshot.png)
+![amd-smi 在 RX 9070 XT 上运行](screenshot.gif)
 
 ## 功能特性
 
@@ -95,6 +95,8 @@ amd-smi-windows\
 │   ├── layout.h          纯表现逻辑（与单元测试共享）
 ├── tests\
 │   └── test_logic.cpp    layout.h 的单元测试（不依赖 Windows SDK）
+├── tools\
+│   └── gen_gif.py        用实时 amd-smi 输出重新生成 screenshot.gif
 ├── CMakeLists.txt        CMake 构建（MSVC 或 MinGW，本机或交叉编译）
 ├── build.ps1             MSVC 构建脚本
 ├── fetch-adlx-sdk.sh     CMake 构建用的一次性 ADLX SDK 拉取脚本
@@ -103,7 +105,7 @@ amd-smi-windows\
 │   └── v1.2.0\
 │       ├── amd-smi.exe
 │       └── amd-smi-windows-setup-1.2.0.exe
-├── screenshot.png        README 截图
+├── screenshot.gif        README 演示（动态，由 tools/gen_gif.py 生成）
 ├── README.md             英文说明
 ├── README.zh-CN.md       本文件
 └── LICENSE               MIT
