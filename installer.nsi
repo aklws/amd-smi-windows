@@ -18,7 +18,7 @@ RequestExecutionLevel admin
 
 ; ---------------- interface ----------------
 !define MUI_WELCOMEPAGE_TITLE "amd-smi-windows ${VERSION} Setup"
-!define MUI_WELCOMEPAGE_TEXT "amd-smi for Windows - an nvidia-smi style GPU management tool built on AMD ADLX + HIP.$\r$\n$\r$\nThis wizard installs amd-smi into your HIP (ROCm) installation, next to the HIP runtime.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "amd-smi for Windows - an nvidia-smi style GPU management tool built on AMD ADLX + HIP.$\r$\n$\r$\nWorks with just the AMD driver installed - no ROCm / HIP SDK needed.$\r$\nIf ROCm is present, amd-smi is installed next to it; otherwise into your user profile.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES

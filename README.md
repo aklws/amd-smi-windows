@@ -21,15 +21,18 @@ counters** (per-process VRAM).
 ## Requirements
 
 - Windows 10/11 x64 with an **AMD GPU** and a recent Adrenalin driver
-  (`amdadlx64.dll` ships with the driver, in System32)
-- **HIP SDK for Windows** (ROCm for Windows) — the exe links against
-  `amdhip64_7.dll`, which lives in the ROCm `bin` folder
+
+That's it. No ROCm / HIP SDK installation needed. The driver ships both
+runtime DLLs the tool uses (`amdadlx64.dll` for telemetry, `amdhip64_7.dll`
+for device info) in `System32`; amd-smi loads them at runtime, so a plain RX
+card with only the driver installed works out of the box.
 
 ## Install
 
 Download `amd-smi-windows-setup-<version>.exe` from
-[Releases](../../releases) and run it. The NSIS wizard installs **into your
-HIP/ROCm folder** by default, right next to the HIP runtime:
+[Releases](../../releases) and run it. The NSIS wizard installs into
+`C:\Program Files\AMD\ROCm\<version>\bin` when ROCm is present (so it sits
+next to the HIP runtime), otherwise into `%LOCALAPPDATA%\Programs\amd-smi`:
 
 ```
 C:\Program Files\AMD\ROCm\<version>\bin\amd-smi.exe
@@ -39,7 +42,7 @@ What the installer does:
 
 1. auto-detects `C:\Program Files\AMD\ROCm\<version>` (registry hint first,
    then probes known versions 7.2 → 6.2, then a directory scan; highest wins)
-2. copies `amd-smi.exe` (+ `README.md` / `LICENSE`) into that `bin\` folder
+2. copies `amd-smi.exe` (+ `README.md` / `LICENSE`) into the target `bin\` folder
 3. adds the folder to your **user PATH**, so `amd-smi` works in any new terminal
 4. registers an entry under *Settings → Apps → Installed apps* for clean removal
 
@@ -53,10 +56,6 @@ a custom path:
 Uninstall via *Installed apps*, or run `uninstall-amd-smi.exe` from the
 install folder — it removes the files, the PATH entry and the registry keys,
 and leaves ROCm's own files untouched.
-
-> The HIP runtime DLL (`amdhip64_7.dll`) ships with the AMD driver in
-> `System32`, so nothing extra needs copying on a normal system. If it's
-> missing there, the installer copies it from your ROCm tree automatically.
 
 ## Usage
 
@@ -79,7 +78,8 @@ clocks.current.memory, memory.used, memory.total, fan.speed`
 amd-smi-windows\
 ├── src\
 │   ├── main.cpp          TUI, CLI parsing, query/live modes
-│   ├── gpudata.cpp/.h    ADLX + HIP + PDH data collection
+│   ├── gpudata.cpp/.h    ADLX + PDH data collection
+│   ├── hipdyn.cpp/.h     runtime-loaded HIP runtime (no SDK needed)
 ├── build.ps1             MSVC build script
 ├── installer.nsi         NSIS installer script
 ├── screenshot.png        README screenshot
@@ -89,8 +89,9 @@ amd-smi-windows\
 
 ## Build from source
 
-Requires **MSVC** (Visual Studio Build Tools / Windows SDK) and the
-**HIP SDK for Windows**. The [ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX)
+Requires **MSVC** (Visual Studio Build Tools / Windows SDK). No HIP SDK or
+ROCm needed — the HIP runtime is loaded from the driver-shipped
+`amdhip64_7.dll` at runtime. The [ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX)
 is not vendored — clone it next to this repo:
 
 ```
@@ -105,11 +106,11 @@ Then:
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-The script auto-detects the highest installed MSVC and the newest
-`C:\Program Files\AMD\ROCm\<version>`. Override if yours differ:
+The script auto-detects the highest installed MSVC. Override the SDK path if
+yours differs:
 
 ```powershell
-.\build.ps1 -AdlxSdk D:\adlx-sdk -HipRoot "D:\AMD\ROCm\7.2"
+.\build.ps1 -AdlxSdk D:\adlx-sdk
 ```
 
 ### Build the installer
@@ -125,7 +126,7 @@ makensis installer.nsi    # -> amd-smi-windows-setup-1.0.0.exe
 | Data | Source |
 |---|---|
 | utilization, temps, clocks, power, fan, VRAM usage | ADLX 2.0 (`IADLXGPUMetrics`, runtime loaded dynamically from `amdadlx64.dll`) |
-| device name, PCIe BDF | HIP Runtime (`hipGetDeviceProperties`) |
+| device name, PCIe BDF | HIP Runtime (`hipGetDevicePropertiesR0600`, loaded at runtime from the driver-shipped `amdhip64_7.dll`) |
 | per-process VRAM | PDH counters `GPU Process Memory` → `Dedicated/Shared Usage`; instances are named `pid_<n>_luid_<hi>_<lo>_<phys>` and filtered by the AMD adapter's DXGI LUID |
 | driver version | registry |
 

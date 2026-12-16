@@ -1,5 +1,5 @@
 #include "gpudata.h"
-#include <hip/hip_runtime.h>
+#include "hipdyn.h"
 
 #include <cstdio>
 #include <string>
@@ -33,6 +33,10 @@ bool GpuDataProvider::initialize()
     r = m_system->GetPerformanceMonitoringServices(&m_perf);
     if (ADLX_FAILED(r)) { m_helper.Terminate(); m_system = nullptr; return false; }
 
+    // HIP is optional: the driver ships amdhip64_7.dll in System32, but on
+    // systems without it we simply lose Bus-Id / HIP version (graceful degrade).
+    hipdyn::load();
+
     m_initialized = true;
     return true;
 }
@@ -43,6 +47,7 @@ void GpuDataProvider::terminate()
     m_perf = nullptr;
     if (m_initialized) { m_helper.Terminate(); m_initialized = false; }
     m_system = nullptr;
+    hipdyn::unload();
 }
 
 bool GpuDataProvider::enumerate()
@@ -156,11 +161,11 @@ bool GpuDataProvider::refresh()
     return true;
 }
 
-// ---------- HIP ----------
+// ---------- HIP (loaded at runtime from the driver-shipped amdhip64_7.dll) ----------
 std::string GpuDataProvider::hipVersion() const
 {
-    int runtime = 0;
-    if (hipRuntimeGetVersion(&runtime) == hipSuccess) {
+    int runtime = hipdyn::runtimeVersion();
+    if (runtime >= 0) {
         int major = runtime / 10000000;
         int minor = (runtime / 100000) % 100;
         int patch = (runtime / 1000) % 100;
@@ -172,14 +177,16 @@ std::string GpuDataProvider::hipVersion() const
 std::vector<HipDeviceInfo> GpuDataProvider::hipDevices() const
 {
     std::vector<HipDeviceInfo> out;
+    if (!hipdyn::loaded()) return out;
+
     int count = 0;
-    if (hipGetDeviceCount(&count) != hipSuccess) return out;
+    if (hipdyn::pGetDeviceCount(&count) != 0) return out;
 
     for (int i = 0; i < count; ++i) {
         HipDeviceInfo d;
         d.hipIndex = i;
-        hipDeviceProp_t p{};
-        if (hipGetDeviceProperties(&p, i) == hipSuccess) {
+        hipdyn::DeviceProp p{};
+        if (hipdyn::pGetDeviceProperties(&p, i) == 0) {
             d.available = true;
             d.name = p.name;
             d.computeUnits = p.multiProcessorCount;
