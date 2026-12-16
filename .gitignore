@@ -1,0 +1,13 @@
+# build artifacts
+build/
+*.obj
+*.exe
+*.dll
+*.pdb
+*.ilk
+
+# locally-copied HIP runtime dll
+amdhip64*.dll
+
+# ADLX SDK clone lives outside this repo
+adlx-sdk/
