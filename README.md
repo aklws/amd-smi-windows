@@ -53,6 +53,11 @@ What the installer does:
 3. adds the folder to your **user PATH**, so `amd-smi` works in any new terminal
 4. registers an entry under *Settings → Apps → Installed apps* for clean removal
 
+The installer UI follows your Windows display language automatically:
+English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español, Русский
+(unknown languages fall back to English). The uninstaller reuses the language
+picked at install time.
+
 Want it somewhere else? Pick any folder in the wizard, or install silently to
 a custom path:
 

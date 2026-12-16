@@ -49,6 +49,10 @@ C:\Program Files\AMD\ROCm\<version>\bin\amd-smi.exe
 3. 把该目录加入**用户 PATH**，任何新终端里直接敲 `amd-smi` 就能用
 4. 在 *设置 → 应用 → 安装的应用* 里注册卸载项，方便干净卸载
 
+安装界面会自动跟随 Windows 显示语言切换：English、简体中文、繁體中文、日本語、
+한국어、Deutsch、Français、Español、Русский（其他语言回退英文）。卸载器会沿用
+安装时选中的语言。
+
 想装别处？向导里任选目录，或者静默安装到自定义路径：
 
 ```powershell
