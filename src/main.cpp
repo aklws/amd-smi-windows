@@ -45,40 +45,42 @@ static std::string center(const std::string& s, size_t w) {
 }
 static std::string rep(char c, size_t n) { return std::string(n, c); }
 
-// Effective table width: full 78 when redirected or wide enough, otherwise
-// the nvidia-smi-classic layout shrunk by dropping column groups.
+// Effective table width. nvidia-smi's modern (wide-terminal) layout is 90
+// columns: '|' + 41 + '|' + 24 + '|' + 21 + '|' = 90, with separators at
+// cols 0 / 42 / 67 / 89. When the console is narrower we fall back to the
+// classic 78-column layout (0 / 36 / 57 / 77), then to the shrinking layout
+// that drops column groups (see layout.h).
 static int g_width = 78;        // active layout width
 static int g_drops = 0;         // column groups dropped (see layout.h)
 
 static void computeLayout(int forcedWidth) {
     if (forcedWidth > 0) {
-        g_width = forcedWidth < 40 ? 40 : (forcedWidth > 78 ? 78 : forcedWidth);
+        g_width = forcedWidth < 40 ? 40 : (forcedWidth > 90 ? 90 : forcedWidth);
     } else if (!g_isConsole) {
-        g_width = 78;  // redirected to file/pipe: full layout
+        g_width = 78;  // redirected to file/pipe: classic 78-col layout
     } else {
         int w = consoleWidth();
-        g_width = (w > 0 && w < 78) ? w : 78;
+        if (w >= 90) g_width = 90;            // nvidia-smi wide layout
+        else if (w > 0 && w < 78) g_width = w; // shrink
+        else g_width = 78;                    // classic
     }
     g_drops = layout::dropCountForWidth(g_width);
 }
 
-// Strict cell grid. Full layout: '|' + 29 + '|' + 22 + '|' + 25 + '|' = 78.
-// Separators land at absolute cols 0, C1, C2, C3 (recomputed for narrow widths).
-static size_t G_C1 = 30, G_C2 = 53, G_C3 = 77;
+// Strict cell grid. Wide layout (>= 90 cols, nvidia-smi modern):
+// '|' + 41 + '|' + 24 + '|' + 21 + '|' = 90 -> separators at 0, 42, 67, 89.
+// Classic layout (78 cols): separators at 0, 36, 57, 77.
+// Narrow widths shrink by dropping column groups.
+static size_t G_C1 = 36, G_C2 = 57, G_C3 = 77;
 
 static void recomputeGrid() {
-    // col1 (fan/temp/perf/power) keeps its 29 chars when possible; narrow
-    // widths shave it first, then col3. col2 must fit "00000000:03:00.0"
-    // (16) + "On" (6 with Disp.A) when those columns are visible.
     size_t w = (size_t)g_width;
-    if (w >= 78) { G_C1 = 30; G_C2 = 53; G_C3 = 77; return; }
+    if (w >= 90) { G_C1 = 42; G_C2 = 67; G_C3 = 89; return; }
+    if (w >= 78) { G_C1 = 36; G_C2 = 57; G_C3 = 77; return; }
     size_t c1 = w >= 60 ? 29 : (w >= 50 ? 24 : 19);
     G_C1 = c1 + 1;
     G_C3 = w - 1;
     size_t rest = G_C3 - G_C1 - 1;       // cols available for col2+col3 interiors
-    // col2 holds bus-id (16) + Disp.A (6) when shown; when bus-id is dropped
-    // it holds the memory string ("5325MiB / 16304MiB" ~ 17). col3 (util)
-    // needs at least 8.
     bool busShown = g_drops < layout::COL_BUSID;
     size_t c2min = busShown ? 22 : 17;
     size_t c2 = rest - 8;                // give col2 everything minus col3's minimum
@@ -97,10 +99,22 @@ struct Grid {
         if (s.size() < end) s.resize(end, ' ');
         s.replace(col, end - col, text.substr(0, end - col));
     }
+    // left-aligned cell
     void cell(size_t col, size_t width, const std::string& text) {
         std::string t = text.size() > width ? text.substr(0, width) : text;
         std::string out = t + std::string(width - t.size(), ' ');
         set(col, out);
+    }
+    // right-aligned cell: text ends at col+width-1 (nvidia-smi style)
+    void rcell(size_t col, size_t width, const std::string& text) {
+        std::string t = text.size() > width ? text.substr(0, width) : text;
+        std::string out = std::string(width - t.size(), ' ') + t;
+        set(col, out);
+    }
+    // right-aligned so text ends at `end` (inclusive char col)
+    void rend(size_t end, const std::string& text) {
+        size_t start = text.size() > end ? 0 : end + 1 - text.size();
+        set(start, text.size() > end + 1 ? text.substr(0, end + 1) : text);
     }
     std::string str() const {
         std::string r = s;
@@ -120,6 +134,14 @@ struct PlainRow {
         if (s.size() < end) s.resize(end, ' ');
         s.replace(col, end - col, text.substr(0, end - col));
     }
+    void rcell(size_t end, const std::string& text) {
+        size_t start = text.size() > end ? 0 : end + 1 - text.size();
+        set(start, text.size() > end + 1 ? text.substr(0, end + 1) : text);
+    }
+    void rend(size_t end, const std::string& text) {
+        size_t start = text.size() > end ? 0 : end + 1 - text.size();
+        set(start, text.size() > end + 1 ? text.substr(0, end + 1) : text);
+    }
     std::string str() const {
         std::string r = s;
         if (r.size() < G_C3 + 1) r.resize(G_C3 + 1, ' ');
@@ -137,9 +159,19 @@ static std::string colRule(char c) {
     return s;
 }
 
+// nvidia-smi style border: '+' at every segment junction, '-' in between.
+static std::string topRule() {
+    std::string s;
+    s.reserve(G_C3 + 1);
+    s += '+'; s += rep('-', G_C1 - 1); s += '+';
+    s += rep('-', G_C2 - G_C1 - 1); s += '+';
+    s += rep('-', G_C3 - G_C2 - 1); s += '+';
+    return s;
+}
+
 static void printTableHeader(const std::string& drv, const std::string& hip) {
     recomputeGrid();
-    std::cout << rep('-', g_width) << "\n";
+    std::cout << topRule() << "\n";
     {
         PlainRow r;
         std::string left = "AMD-SMI v" + std::string(TOOL_VERSION) + "    ";
@@ -150,36 +182,51 @@ static void printTableHeader(const std::string& drv, const std::string& hip) {
         r.set(icol, info);
         std::cout << r.str() << "\n";
     }
+    // --- header line 1: GPU Name Driver-Model | Bus-Id Disp.A | Volatile Uncorr. ECC ---
     {
         Grid h;
-        h.set(1, " GPU  Name");
-        size_t hcol = G_C1 + 1;
+        h.set(2, "GPU  Name");
         if (layout::columnVisible(g_drops, layout::COL_BUSID)) {
-            h.set(hcol, "Bus-Id");
-            hcol += (layout::columnVisible(g_drops, layout::COL_DISP) && G_C2 - hcol >= 22) ? 16 : G_C2 - hcol;
+            // nvidia-smi: "| Bus-Id          Disp.A |"
+            h.set(G_C1 + 2, "Bus-Id");
+            if (layout::columnVisible(g_drops, layout::COL_DISP))
+                h.rend(G_C2 - 2, "Disp.A");
         }
-        if (layout::columnVisible(g_drops, layout::COL_DISP))
-            h.set(hcol, "Disp.A");
-        if (layout::columnVisible(g_drops, layout::COL_ECC))
-            h.set(G_C2 + 1, " Volatile Uncorr. ECC");
+        if (layout::columnVisible(g_drops, layout::COL_ECC)) {
+            // nvidia-smi 90-col: "| Volatile Uncorr. ECC |" -> text starts one
+            // cell after the '|' (G_C2+2) and runs to col 88. On the 78-col
+            // classic layout col3 is 19 wide: fall back to the short label.
+            std::string ecc = "Volatile Uncorr. ECC";
+            size_t avail = G_C3 - 1 - (G_C2 + 2) + 1;
+            if (ecc.size() > avail) ecc = "Uncorr. ECC";
+            if (ecc.size() > avail) ecc = ecc.substr(0, avail);
+            h.set(G_C2 + 2, ecc);
+        }
         std::cout << h.str() << "\n";
     }
+    // --- header line 2: Fan Temp Perf Pwr:Usage/Cap | Memory-Usage | GPU-Util Compute M. ---
     {
         Grid h;
-        std::string l1 = "Fan  Temp  Perf Pwr:Usage/Cap";
-        if (l1.size() > G_C1 - 1) l1 = l1.substr(0, G_C1 - 1);
-        h.set(1, l1);
+        h.set(2, "Fan  Temp  Perf");
+        h.rend(G_C1 - 2, "Pwr:Usage/Cap");
         std::string mem = "Memory-Usage";
         size_t mw = G_C2 - G_C1 - 1;
         h.set(G_C1 + 1 + (mw > mem.size() ? (mw - mem.size()) / 2 : 0), mem);
-        std::string util = layout::columnVisible(g_drops, layout::COL_COMPUTE)
-                         ? " GPU-Util  Compute M." : " GPU-Util";
-        h.set(G_C2 + 1, util);
+        // col3 holds "GPU-Util  Compute M." (20 chars) only when wide enough
+        // (90-col); on the narrower classic layout show GPU-Util alone.
+        bool showCompute = layout::columnVisible(g_drops, layout::COL_COMPUTE)
+                           && G_C3 - G_C2 - 1 >= 20;
+        if (showCompute) {
+            h.rend(G_C3 - 13, "GPU-Util");
+            h.rend(G_C3 - 1, "Compute M.");
+        } else {
+            h.rend(G_C3 - 1, "GPU-Util");
+        }
         std::cout << h.str() << "\n";
     }
     if (layout::columnVisible(g_drops, layout::COL_MIG)) {
         Grid h;
-        h.set(G_C2 + 16, "MIG M.");
+        h.rend(G_C3 - 1, "MIG M.");
         std::cout << h.str() << "\n";
     }
     std::cout << colRule('=') << "\n";
@@ -189,13 +236,14 @@ static void printGpuRow(const GpuInfo& g, const HipDeviceInfo* h) {
     // ---- line 1: id + name | bus-id + disp | utilization ----
     {
         Grid r;
-        r.cell(1, 4, std::to_string(g.index));
+        // index: right-aligned to col 4 (nvidia-smi: "|  0 ")
+        r.rend(4, std::to_string(g.index));
         std::string name = g.name;
-        size_t nameW = G_C1 - 6;   // cols 5..G_C1-1
+        size_t nameW = G_C1 - 8;   // cols 7..G_C1-2 (index ends 4, 2-space gap)
         if (name.size() > nameW) name = name.substr(0, nameW);
-        r.cell(5, nameW, name);
+        r.cell(7, nameW, name);
 
-        size_t busCol = G_C1 + 1;
+        size_t busCol = G_C1 + 2;
         if (layout::columnVisible(g_drops, layout::COL_BUSID)) {
             std::string bus = "N/A";
             if (h && h->available) {
@@ -203,19 +251,22 @@ static void printGpuRow(const GpuInfo& g, const HipDeviceInfo* h) {
                 snprintf(buf, sizeof(buf), "%08x:%02x:%02x.0", h->pciDomain, h->pciBus, h->pciDevice);
                 bus = buf;
             }
-            // bus takes 16 when Disp.A follows, otherwise the whole col2
-            size_t bw = (layout::columnVisible(g_drops, layout::COL_DISP) && G_C2 - busCol >= 22)
-                      ? 16 : G_C2 - busCol;
-            r.cell(busCol, bw, bus);
-            busCol += bw;
+            // nvidia-smi: "| 00000000:03:00.0  Off |" -> bus starts one cell
+            // after the '|' (G_C1+2), Disp.A right-aligned to G_C2-2
+            r.set(busCol, bus);
+            busCol += bus.size();
         }
         if (layout::columnVisible(g_drops, layout::COL_DISP))
-            r.cell(busCol, 6, g.hasDesktops ? "On" : "Off");
+            r.rend(G_C2 - 2, g.hasDesktops ? "On" : "Off");
 
-        size_t utilW = layout::columnVisible(g_drops, layout::COL_COMPUTE) ? 8 : G_C3 - G_C2 - 1;
-        r.cell(G_C2 + 1, utilW, g.sUsage ? layout::fmtPct(g.gpuUsagePct) : "N/A");
-        if (layout::columnVisible(g_drops, layout::COL_COMPUTE))
-            r.cell(G_C2 + 10, 10, "Default");
+        if (layout::columnVisible(g_drops, layout::COL_COMPUTE)
+            && G_C3 - G_C2 - 1 >= 20) {
+            // wide (90-col): GPU-Util ends col 76, Compute M. ends col 88
+            r.rend(G_C3 - 13, g.sUsage ? layout::fmtPct(g.gpuUsagePct) : "N/A");
+            r.rend(G_C3 - 1, "Default");
+        } else {
+            r.rend(G_C3 - 1, g.sUsage ? layout::fmtPct(g.gpuUsagePct) : "N/A");
+        }
         std::cout << r.str() << "\n";
     }
     // ---- line 2: fan/temp/perf/power | memory | ECC/MIG ----
@@ -227,13 +278,13 @@ static void printGpuRow(const GpuInfo& g, const HipDeviceInfo* h) {
                                    : (g.sPower ? layout::fmtPower(g.powerW) : "N/A");
         std::string cap = (g.powerLimitPct != 0 || g.powerLimitW > 0)
                         ? std::to_string(100 + g.powerLimitPct) + "%" : "N/A";
-        std::string pw = curPw + "/" + cap;
-        size_t a = 1;
-        r.cell(a, 4, fan);            a += 5;
-        r.cell(a, 5, temp);           a += 6;
-        r.cell(a, 5, "P0");           a += 6;
-        size_t pwW = G_C1 - 1 - a;
-        r.cell(a, pwW > 11 ? 11 : pwW, pw);
+        std::string pw = curPw + " / " + cap;
+        // nvidia-smi (90-col): Fan ends 4, Temp ends 10, Perf ends 16,
+        // Pwr:Usage/Cap right-aligned to col 40
+        r.rend(4, fan);
+        r.rend(10, temp);
+        r.rend(16, "P0");
+        r.rend(G_C1 - 2, pw);
 
         std::string memUsed = g.sVram ? std::to_string(g.vramUsedMB) + "MiB" : "N/A";
         std::string memTotal = g.totalVramMB ? std::to_string(g.totalVramMB) + "MiB" : "N/A";
@@ -242,8 +293,8 @@ static void printGpuRow(const GpuInfo& g, const HipDeviceInfo* h) {
         r.set(G_C1 + 1, center(mem, mw));
 
         if (layout::columnVisible(g_drops, layout::COL_ECC)) {
-            // ECC column: N/A on the first line's row already; here MIG cell
-            r.cell(G_C2 + 1, G_C3 - G_C2 - 1, layout::columnVisible(g_drops, layout::COL_MIG) ? "N/A" : "");
+            // MIG row: N/A right-aligned to col 76; if MIG dropped, ECC value is N/A here
+            r.rend(G_C3 - 1, "N/A");
         }
         std::cout << r.str() << "\n";
     }
@@ -261,30 +312,45 @@ static void printGpuRow(const GpuInfo& g, const HipDeviceInfo* h) {
     }
 }
 
+// nvidia-smi process table column anchors measured from the 90-col wide
+// layout, linearly scaled to the active width (classic 78-col falls out as
+// 3 / 8 / 12 / 26 / 31 / 37 / mem-right 68).
+static size_t procAnchor(size_t p90) {
+    size_t n = G_C3 + 1;                 // active char columns
+    return (p90 * n + 45) / 90;
+}
 static void printProcesses(const std::vector<ProcessInfo>& procs) {
-    std::cout << colRule('-') << "\n";
+    std::cout << topRule() << "\n";
     {
-        Grid r;
-        r.cell(1, 10, " Processes:");
+        PlainRow r;                                  // full-width, no inner separators
+        r.set(1, " Processes:");
+        std::cout << r.str() << "\n";
+    }
+    // --- header line 1 / 2: nvidia-smi style (90-col anchors scaled) ---
+    const size_t A_GPU  = procAnchor(3);
+    const size_t A_GI   = procAnchor(9);
+    const size_t A_CI   = procAnchor(14);
+    const size_t A_PID  = procAnchor(30);
+    const size_t A_TYPE = procAnchor(36);
+    const size_t A_NAME = procAnchor(43);
+    const size_t A_MEM  = procAnchor(79);
+    const size_t A_USE  = procAnchor(83);
+    {
+        PlainRow r;
+        r.set(A_GPU,  "GPU");
+        r.set(A_GI,   "GI");
+        r.set(A_CI,   "CI");
+        r.set(A_PID,  "PID");
+        r.set(A_TYPE, "Type");
+        r.set(A_NAME, "Process name");
+        r.rend(G_C3 - 2, "GPU Memory");     // right edge, flush with the values
         std::cout << r.str() << "\n";
     }
     {
         PlainRow r;
-        r.set(2,  "GPU  ");
-        r.set(11, "GI ");
-        r.set(17, "CI ");
-        r.set(22, "PID    ");
-        r.set(31, "Type ");
-        r.set(38, "Process name");
-        if (G_C3 >= 77) r.set(67, "GPU Memory");
-        std::cout << r.str() << "\n";
-    }
-    {
-        PlainRow r;
-        r.set(2,  "ID ");
-        r.set(11, "ID ");
-        r.set(17, "ID ");
-        if (G_C3 >= 77) r.set(72, "Usage");
+        r.set(A_GI,  "ID");
+        r.set(A_CI,  "ID");
+        r.rend(G_C3 - 2, "Usage");
         std::cout << r.str() << "\n";
     }
     std::cout << "|" << rep('=', g_width - 2) << "|\n";
@@ -292,38 +358,38 @@ static void printProcesses(const std::vector<ProcessInfo>& procs) {
         PlainRow r;
         r.set(2, "No running processes found");
         std::cout << r.str() << "\n";
-        std::cout << rep('-', g_width) << "\n";
+        std::cout << topRule() << "\n";
         return;
     }
     static const size_t MAX_ROWS = 10;
     size_t shown = procs.size() < MAX_ROWS ? procs.size() : MAX_ROWS;
     for (size_t i = 0; i < shown; ++i) {
         const auto& p = procs[i];
-        Grid r;
-        r.cell(2, 4, std::to_string(p.gpuIndex));
-        r.cell(11, 3, "N/A");
-        r.cell(17, 3, "N/A");
-        r.cell(22, 7, std::to_string(p.pid));
-        r.cell(31, 5, "C");
+        PlainRow r;                                    // no inner separators
+        r.rend(A_GPU + 2, std::to_string(p.gpuIndex)); // value under "GPU"
+        r.rend(A_GI + 1, "N/A");
+        r.rend(A_CI + 1, "N/A");
+        r.rend(A_PID + 2, std::to_string(p.pid));
+        r.set(A_TYPE, "C");
         std::string name = p.name;
-        size_t nameW = G_C3 >= 67 ? 28 : G_C3 - 39;
+        size_t nameW = A_MEM > A_NAME ? A_MEM - A_NAME - 2 : G_C3 - A_NAME;
         if (name.size() > nameW) name = name.substr(0, nameW);
-        r.cell(38, nameW, name);
-        if (G_C3 >= 77) r.cell(68, 9, layout::fmtProcMem(p.dedicatedMB, p.sharedMB));
+        r.set(A_NAME, name);
+        r.rend(G_C3 - 2, layout::fmtProcMem(p.dedicatedMB, p.sharedMB));
         std::cout << r.str() << "\n";
     }
     if (procs.size() > MAX_ROWS) {
         size_t hidden = procs.size() - MAX_ROWS;
         long long hiddenMB = 0;
         for (size_t i = MAX_ROWS; i < procs.size(); ++i) hiddenMB += procs[i].dedicatedMB;
-        Grid r;
+        PlainRow r;
         std::string note = layout::fmtMoreRow(hidden, hiddenMB);
-        size_t noteW = G_C3 >= 67 ? 28 : G_C3 - 39;
+        size_t noteW = A_MEM > A_NAME ? A_MEM - A_NAME - 2 : G_C3 - A_NAME;
         if (note.size() > noteW) note = note.substr(0, noteW);
-        r.cell(38, noteW, note);
+        r.set(A_NAME, note);
         std::cout << r.str() << "\n";
     }
-    std::cout << rep('-', g_width) << "\n";
+    std::cout << topRule() << "\n";
 }
 
 static void printFull(GpuDataProvider& p, bool withProcesses) {
@@ -337,7 +403,7 @@ static void printFull(GpuDataProvider& p, bool withProcesses) {
         printGpuRow(gpus[i], h);
     }
     if (withProcesses) printProcesses(p.processes());
-    else std::cout << colRule('-') << "\n";
+    else std::cout << topRule() << "\n";
 }
 
 // ---------- JSON ----------
