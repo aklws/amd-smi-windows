@@ -9,12 +9,14 @@
 #
 # Override paths if your setup differs:
 #   .\build.ps1 -AdlxSdk D:\adlx-sdk -Version 1.1.0
+#   .\build.ps1 -Test          # build + run the logic unit tests, then exit
 #
 # The ADLX SDK is expected as a sibling directory `adlx-sdk` (clone of
 # https://github.com/GPUOpen-LibrariesAndSDKs/ADLX) unless -AdlxSdk is given.
 param(
     [string]$AdlxSdk,
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.1.0",
+    [switch]$Test
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,6 +49,18 @@ $env:LIB = @((Join-Path $msvc "lib\x64"),
 New-Item -ItemType Directory -Force -Path $obj  | Out-Null
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 Get-ChildItem "$obj\*.obj" -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -Force $_.FullName }
+
+if ($Test) {
+    Write-Host "[test] Building logic unit tests..."
+    Push-Location $obj
+    & $cl /nologo /EHsc /O2 /utf-8 /std:c++17 "$root\tests\test_logic.cpp" /Fe:"$obj\test_logic.exe"
+    $rc = $LASTEXITCODE
+    Pop-Location
+    if ($rc -ne 0) { Write-Error "Test compile failed"; exit 1 }
+    Write-Host "[test] Running..."
+    & "$obj\test_logic.exe"
+    exit $LASTEXITCODE
+}
 
 Write-Host "[1/3] Compiling..."
 Push-Location $obj

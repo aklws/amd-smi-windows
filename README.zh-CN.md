@@ -17,6 +17,10 @@ AMD 官方的 `amd-smi` 只支持 Linux；这是一个从零编写的 Windows �
 - **PDH 每进程显存**：每个 PID 的专用 + 共享显存，来自 WDDM
   `GPU Process Memory` 计数器，按 LUID 过滤到 AMD 显卡
 - **HIP Runtime**：设备名称、PCIe BDF 地址
+- **JSON 输出**（`--json`）：全部指标 + 每进程显存，方便脚本消费
+- **自适应布局**：窄终端下 78 列表格按"可牺牲程度"依次丢列优雅收缩
+  （`-width N` 可强制指定宽度）
+- **采样控制**：`-l SEC`（秒级刷新）、`-i MS`（毫秒级间隔）、`-n N`（采样次数）
 - 实时模式（`-l 1`）、CSV 查询模式（`--query-gpu=...`）、显卡列表（`-L`）
 
 ## 环境要求
@@ -59,9 +63,12 @@ C:\Program Files\AMD\ROCm\<version>\bin\amd-smi.exe
 ```
 amd-smi                    # 主表格 + 进程列表
 amd-smi -l 1               # 每秒刷新（Ctrl+C 退出）
+amd-smi -i 500 -n 10       # 每 500ms 采样一次，共 10 次
+amd-smi --json             # JSON 输出（指标 + 进程）
 amd-smi --no-process       # 隐藏进程表
 amd-smi -L                 # 列出显卡 ID
 amd-smi -v                 # 工具 / 驱动 / HIP 版本
+amd-smi -width 60          # 强制 60 列布局
 amd-smi --query-gpu=index,name,utilization.gpu,temperature.gpu,memory.used
 ```
 
@@ -74,15 +81,20 @@ clocks.current.memory, memory.used, memory.total, fan.speed`
 ```
 amd-smi-windows\
 ├── src\
-│   ├── main.cpp          TUI、命令行解析、查询/实时模式
+│   ├── main.cpp          TUI、命令行解析、JSON/CSV 输出
 │   ├── gpudata.cpp/.h    ADLX + PDH 数据采集
 │   ├── hipdyn.cpp/.h     运行时加载的 HIP（不需要 SDK）
+│   ├── layout.h          纯表现逻辑（与单元测试共享）
+├── tests\
+│   └── test_logic.cpp    layout.h 的单元测试（不依赖 Windows SDK）
+├── CMakeLists.txt        CMake 构建（MSVC 或 MinGW，本机或交叉编译）
 ├── build.ps1             MSVC 构建脚本
+├── fetch-adlx-sdk.sh     CMake 构建用的一次性 ADLX SDK 拉取脚本
 ├── installer.nsi         NSIS 安装器脚本
 ├── dist\                 构建产物，按版本分目录（git 忽略）
-│   └── v1.0.0\
+│   └── v1.1.0\
 │       ├── amd-smi.exe
-│       └── amd-smi-windows-setup-1.0.0.exe
+│       └── amd-smi-windows-setup-1.1.0.exe
 ├── screenshot.png        README 截图
 ├── README.md             英文说明
 ├── README.zh-CN.md       本文件
@@ -91,10 +103,14 @@ amd-smi-windows\
 
 ## 从源码构建
 
-需要 **MSVC**（Visual Studio Build Tools / Windows SDK）。**不需要 HIP SDK
-或 ROCm** —— HIP 运行时从驱动自带的 `amdhip64_7.dll` 动态加载。
-[ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX) 没有内置在仓库里，
-克隆到本仓库旁边即可：
+**不需要 HIP SDK 或 ROCm** —— HIP 运行时从驱动自带的 `amdhip64_7.dll`
+动态加载。[ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX)
+没有内置在仓库里（AMD 的许可覆盖你的目标代码，但不覆盖 SDK 本身）。
+
+### 方式 A：build.ps1（Windows，MSVC）
+
+需要 **MSVC**（Visual Studio Build Tools / Windows SDK）。把 ADLX SDK
+克隆到本仓库旁边：
 
 ```
 parent\
@@ -111,16 +127,31 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 产物输出到 `dist\v<版本>\`：
 
 ```
-dist\v1.0.0\amd-smi.exe                          便携版，免安装
-dist\v1.0.0\amd-smi-windows-setup-1.0.0.exe      NSIS 安装包（找到 makensis 时构建）
+dist\v1.1.0\amd-smi.exe                          便携版，免安装
+dist\v1.1.0\amd-smi-windows-setup-1.1.0.exe      NSIS 安装包（找到 makensis 时构建）
 ```
 
 脚本会自动探测最高版本的 MSVC；如果 PATH 里（或标准安装位置）有
-[NSIS](https://nsis.sourceforge.io/)，会顺带打出安装包。指定版本或 SDK 路径：
+[NSIS](https://nsis.sourceforge.io/)，会顺带打出安装包。指定版本或 SDK 路径、
+顺便跑单元测试：
 
 ```powershell
-.\build.ps1 -Version 1.1.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Version 1.2.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Test            # 构建 + 运行逻辑层单元测试
 ```
+
+### 方式 B：CMake（MSVC 或 MinGW，本机或交叉编译）
+
+```bash
+./fetch-adlx-sdk.sh                              # 一次性，克隆到 vendor/ADLX
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release                # 运行逻辑层单元测试
+```
+
+用 `-DADLX_ROOT=/path/to/ADLX` 指定别的 SDK 路径。在 Linux 上装好
+`mingw-w64`、配合 MinGW 工具链文件即可交叉编译；除了 MinGW-w64 自带的，
+构建不依赖任何 Windows SDK 专有部分。
 
 ## 实现原理
 

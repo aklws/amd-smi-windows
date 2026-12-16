@@ -18,6 +18,11 @@ counters** (per-process VRAM).
 - **Per-process GPU memory via PDH**: dedicated + shared VRAM per PID, from the
   WDDM `GPU Process Memory` counters, filtered to the AMD adapter by LUID
 - **HIP Runtime**: device name, PCIe BDF address
+- **JSON output** (`--json`): all metrics + per-process memory, script-friendly
+- **Responsive layout**: the 78-column table shrinks gracefully on narrow
+  consoles by dropping columns in order of expendability (`-width N` to force)
+- **Sampling controls**: `-l SEC` (seconds), `-i MS` (millisecond interval),
+  `-n N` (iteration count)
 - Live mode (`-l 1`), CSV query mode (`--query-gpu=...`), GPU list (`-L`)
 
 ## Requirements
@@ -64,9 +69,12 @@ and leaves ROCm's own files untouched.
 ```
 amd-smi                    # the table + process list
 amd-smi -l 1               # refresh every second (Ctrl+C to quit)
+amd-smi -i 500 -n 10       # sample every 500 ms, 10 times
+amd-smi --json             # JSON output (metrics + processes)
 amd-smi --no-process       # hide the process table
 amd-smi -L                 # list GPUs with IDs
 amd-smi -v                 # tool / driver / HIP versions
+amd-smi -width 60          # force a 60-column layout
 amd-smi --query-gpu=index,name,utilization.gpu,temperature.gpu,memory.used
 ```
 
@@ -79,15 +87,20 @@ clocks.current.memory, memory.used, memory.total, fan.speed`
 ```
 amd-smi-windows\
 ├── src\
-│   ├── main.cpp          TUI, CLI parsing, query/live modes
+│   ├── main.cpp          TUI, CLI parsing, JSON/CSV output
 │   ├── gpudata.cpp/.h    ADLX + PDH data collection
 │   ├── hipdyn.cpp/.h     runtime-loaded HIP runtime (no SDK needed)
+│   ├── layout.h          pure presentation logic (shared with tests)
+├── tests\
+│   └── test_logic.cpp    unit tests for layout.h (no Windows SDK needed)
+├── CMakeLists.txt        CMake build (MSVC or MinGW, native or cross)
 ├── build.ps1             MSVC build script
+├── fetch-adlx-sdk.sh     one-time ADLX SDK fetch for CMake builds
 ├── installer.nsi         NSIS installer script
 ├── dist\                 build output, versioned (git-ignored)
-│   └── v1.0.0\
+│   └── v1.1.0\
 │       ├── amd-smi.exe
-│       └── amd-smi-windows-setup-1.0.0.exe
+│       └── amd-smi-windows-setup-1.1.0.exe
 ├── screenshot.png        README screenshot
 ├── README.md             English (this file)
 ├── README.zh-CN.md       简体中文
@@ -96,10 +109,15 @@ amd-smi-windows\
 
 ## Build from source
 
-Requires **MSVC** (Visual Studio Build Tools / Windows SDK). No HIP SDK or
-ROCm needed — the HIP runtime is loaded from the driver-shipped
-`amdhip64_7.dll` at runtime. The [ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX)
-is not vendored — clone it next to this repo:
+No HIP SDK or ROCm needed — the HIP runtime is loaded from the
+driver-shipped `amdhip64_7.dll` at runtime. The
+[ADLX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/ADLX) is not vendored
+(AMD's license covers your object code, not the SDK itself).
+
+### Option A: build.ps1 (Windows, MSVC)
+
+Requires **MSVC** (Visual Studio Build Tools / Windows SDK). Clone the ADLX
+SDK next to this repo:
 
 ```
 parent\
@@ -116,8 +134,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Output lands in `dist\v<version>\`:
 
 ```
-dist\v1.0.0\amd-smi.exe                          portable, no installer
-dist\v1.0.0\amd-smi-windows-setup-1.0.0.exe      NSIS installer (if makensis found)
+dist\v1.1.0\amd-smi.exe                          portable, no installer
+dist\v1.1.0\amd-smi-windows-setup-1.1.0.exe      NSIS installer (if makensis found)
 ```
 
 The script auto-detects the highest installed MSVC and builds the NSIS
@@ -125,8 +143,22 @@ installer too when [NSIS](https://nsis.sourceforge.io/) is on PATH (or in a
 standard install location). Override the version or SDK path:
 
 ```powershell
-.\build.ps1 -Version 1.1.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Version 1.2.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Test            # build + run the logic unit tests
 ```
+
+### Option B: CMake (MSVC or MinGW, native or cross-compiled)
+
+```bash
+./fetch-adlx-sdk.sh                              # one-time, clones into vendor/ADLX
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release                # run the logic unit tests
+```
+
+Point at a different SDK with `-DADLX_ROOT=/path/to/ADLX`. On Linux, install
+`mingw-w64` and cross-compile with a MinGW toolchain file; the build has no
+Windows-SDK-only dependencies beyond what MinGW-w64 provides.
 
 ## How it works
 
