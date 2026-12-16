@@ -35,7 +35,7 @@ static int consoleWidth() { return 0; }
 #endif
 static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-static const char* TOOL_VERSION = "1.1.0";
+static const char* TOOL_VERSION = "1.2.0";
 
 // ---------- string helpers ----------
 static std::string center(const std::string& s, size_t w) {
@@ -182,6 +182,7 @@ static void printTableHeader(const std::string& drv, const std::string& hip) {
         r.set(icol, info);
         std::cout << r.str() << "\n";
     }
+    std::cout << topRule() << "\n";      // nvidia-smi: '+---+' rule under the title row
     // --- header line 1: GPU Name Driver-Model | Bus-Id Disp.A | Volatile Uncorr. ECC ---
     {
         Grid h;

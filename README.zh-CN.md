@@ -92,9 +92,9 @@ amd-smi-windows\
 ├── fetch-adlx-sdk.sh     CMake 构建用的一次性 ADLX SDK 拉取脚本
 ├── installer.nsi         NSIS 安装器脚本
 ├── dist\                 构建产物，按版本分目录（git 忽略）
-│   └── v1.1.0\
+│   └── v1.2.0\
 │       ├── amd-smi.exe
-│       └── amd-smi-windows-setup-1.1.0.exe
+│       └── amd-smi-windows-setup-1.2.0.exe
 ├── screenshot.png        README 截图
 ├── README.md             英文说明
 ├── README.zh-CN.md       本文件
@@ -127,8 +127,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 产物输出到 `dist\v<版本>\`：
 
 ```
-dist\v1.1.0\amd-smi.exe                          便携版，免安装
-dist\v1.1.0\amd-smi-windows-setup-1.1.0.exe      NSIS 安装包（找到 makensis 时构建）
+dist\v1.2.0\amd-smi.exe                          便携版，免安装
+dist\v1.2.0\amd-smi-windows-setup-1.2.0.exe      NSIS 安装包（找到 makensis 时构建）
 ```
 
 脚本会自动探测最高版本的 MSVC；如果 PATH 里（或标准安装位置）有
@@ -136,7 +136,7 @@ dist\v1.1.0\amd-smi-windows-setup-1.1.0.exe      NSIS 安装包（找到 makensi
 顺便跑单元测试：
 
 ```powershell
-.\build.ps1 -Version 1.2.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Version 1.3.0 -AdlxSdk D:\adlx-sdk
 .\build.ps1 -Test            # 构建 + 运行逻辑层单元测试
 ```
 

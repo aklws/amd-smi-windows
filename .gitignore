@@ -13,4 +13,5 @@ vendor/
 amdhip64*.dll
 
 # ADLX SDK clone lives outside this repo
-adlx-sdk/screenshot.miora
+adlx-sdk/
+screenshot.miora

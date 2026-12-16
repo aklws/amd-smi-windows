@@ -8,14 +8,14 @@
 #   dist\v<version>\amd-smi-windows-setup-<version>.exe   NSIS installer (if makensis on PATH)
 #
 # Override paths if your setup differs:
-#   .\build.ps1 -AdlxSdk D:\adlx-sdk -Version 1.1.0
+#   .\build.ps1 -AdlxSdk D:\adlx-sdk -Version 1.2.0
 #   .\build.ps1 -Test          # build + run the logic unit tests, then exit
 #
 # The ADLX SDK is expected as a sibling directory `adlx-sdk` (clone of
 # https://github.com/GPUOpen-LibrariesAndSDKs/ADLX) unless -AdlxSdk is given.
 param(
     [string]$AdlxSdk,
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.2.0",
     [switch]$Test
 )
 

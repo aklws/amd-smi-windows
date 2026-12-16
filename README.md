@@ -98,9 +98,9 @@ amd-smi-windows\
 ├── fetch-adlx-sdk.sh     one-time ADLX SDK fetch for CMake builds
 ├── installer.nsi         NSIS installer script
 ├── dist\                 build output, versioned (git-ignored)
-│   └── v1.1.0\
+│   └── v1.2.0\
 │       ├── amd-smi.exe
-│       └── amd-smi-windows-setup-1.1.0.exe
+│       └── amd-smi-windows-setup-1.2.0.exe
 ├── screenshot.png        README screenshot
 ├── README.md             English (this file)
 ├── README.zh-CN.md       简体中文
@@ -134,8 +134,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 Output lands in `dist\v<version>\`:
 
 ```
-dist\v1.1.0\amd-smi.exe                          portable, no installer
-dist\v1.1.0\amd-smi-windows-setup-1.1.0.exe      NSIS installer (if makensis found)
+dist\v1.2.0\amd-smi.exe                          portable, no installer
+dist\v1.2.0\amd-smi-windows-setup-1.2.0.exe      NSIS installer (if makensis found)
 ```
 
 The script auto-detects the highest installed MSVC and builds the NSIS
@@ -143,7 +143,7 @@ installer too when [NSIS](https://nsis.sourceforge.io/) is on PATH (or in a
 standard install location). Override the version or SDK path:
 
 ```powershell
-.\build.ps1 -Version 1.2.0 -AdlxSdk D:\adlx-sdk
+.\build.ps1 -Version 1.3.0 -AdlxSdk D:\adlx-sdk
 .\build.ps1 -Test            # build + run the logic unit tests
 ```
 
