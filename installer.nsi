@@ -182,6 +182,7 @@ Section "amd-smi" SecMain
 
   File "dist\v${VERSION}\amd-smi.exe"
   File "README.md"
+  File "README.zh-CN.md"
   File "LICENSE"
 
   ; ensure the HIP runtime DLL is resolvable. The AMD driver puts
@@ -287,6 +288,7 @@ Section "Uninstall"
   Delete "$INSTDIR\amd-smi.exe"
   Delete "$INSTDIR\uninstall-amd-smi.exe"
   Delete "$INSTDIR\README.md"
+  Delete "$INSTDIR\README.zh-CN.md"
   Delete "$INSTDIR\LICENSE"
   ; remove the DLL only if we copied it in. If INSTDIR is inside a ROCm tree
   ; (path contains \ROCm\), the DLL belongs to ROCm - keep it.

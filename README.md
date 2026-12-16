@@ -1,5 +1,7 @@
 # amd-smi-windows
 
+**English** | [简体中文](README.zh-CN.md)
+
 An `amd-smi`-style GPU management CLI for **Windows**, with a TUI that mimics
 `nvidia-smi`. AMD's official `amd-smi` is Linux-only; this is a from-scratch
 Windows port built on the building blocks AMD exposes on Windows:
@@ -87,7 +89,8 @@ amd-smi-windows\
 │       ├── amd-smi.exe
 │       └── amd-smi-windows-setup-1.0.0.exe
 ├── screenshot.png        README screenshot
-├── README.md
+├── README.md             English (this file)
+├── README.zh-CN.md       简体中文
 └── LICENSE               MIT
 ```
 
