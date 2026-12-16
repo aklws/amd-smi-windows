@@ -174,9 +174,96 @@ Function .onInit
   InitDone:
 FunctionEnd
 
+; RemovePathEntry: stack = directory. Removes every PATH segment equal to it
+; (case-insensitive) from the HKCU user Path, then broadcasts the change.
+; Leaves the directory string on the stack (caller should Pop it).
+Function RemovePathEntry
+  Exch $R4                    ; $R4 = dir to remove; old $R4 saved on stack
+  Push $0
+  Push $1
+  Push $2
+  Push $5
+  Push $6
+  Push $7
+  Push $8
+  Push $9
+  ReadRegStr $R9 HKCU "Environment" "Path"
+  StrCmp $R9 "" RPE_Write
+  StrCpy $0 "$R9;$R4;"        ; sentinel so the last entry is terminated
+  StrCpy $1 0                 ; read cursor
+  StrCpy $8 ""                ; rebuilt path
+  RPE_Loop:
+  StrCpy $5 $0 1000 $1
+  StrCmp $5 "" RPE_Write
+  StrCpy $2 0                 ; segment length
+  RPE_Seg:
+  StrCpy $6 $5 1 $2
+  StrCmp $6 "" RPE_SegDone
+  StrCmp $6 ";" RPE_SegDone
+    IntOp $2 $2 + 1
+    Goto RPE_Seg
+  RPE_SegDone:
+  StrCpy $7 $5 $2             ; the segment itself
+  IntOp $1 $1 + $2
+  IntOp $1 $1 + 1
+  StrCmp $7 "" RPE_Loop       ; empty segment - drop
+  StrCmp $7 $R4 RPE_Loop      ; matches old dir - drop
+  StrCmp $8 "" RPE_Join
+    StrCpy $8 "$R8;$R7"
+    Goto RPE_Loop
+  RPE_Join:
+  StrCpy $8 "$R7"
+  Goto RPE_Loop
+  RPE_Write:
+  WriteRegExpandStr HKCU "Environment" "Path" "$R8"
+  SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=5000
+  Pop $9
+  Pop $8
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $2
+  Pop $1
+  Pop $0
+  Exch $R4
+  Return
+FunctionEnd
+
 ; ---------------- install ----------------
 Section "amd-smi" SecMain
   SectionIn RO
+
+  ; --- upgrade cleanup: if a previous install lives in a different folder,
+  ; remove its files, PATH entry and (empty) folders before installing ---
+  ReadRegStr $R4 HKCU "Software\amd-smi-windows" "InstallDir"
+  StrCmp $R4 "" UpgradeDone
+  StrCmp $R4 $INSTDIR UpgradeDone   ; same folder: files are simply overwritten
+    Delete "$R4\amd-smi.exe"
+    Delete "$R4\uninstall-amd-smi.exe"
+    Delete "$R4\README.md"
+    Delete "$R4\README.zh-CN.md"
+    Delete "$R4\LICENSE"
+    ; remove the HIP DLL only if we copied it there; ROCm trees own theirs
+    IfFileExists "$R4\amdhip64_7.dll" 0 UpgradeNoDll
+      StrCpy $R0 "$R4"
+      StrCpy $R1 0
+    UpgradeDllScan:
+      StrCpy $R2 $R0 5 $R1
+      StrCmp $R2 "" UpgradeDelDll   ; ran out of path, not ROCm -> delete
+      StrCmp $R2 "\ROCm" UpgradeNoDll ; found \ROCm -> ROCm owns it, keep
+        IntOp $R1 $R1 + 1
+        Goto UpgradeDllScan
+    UpgradeDelDll:
+      Delete "$R4\amdhip64_7.dll"
+    UpgradeNoDll:
+    ; drop the old folder from user PATH (the install below re-adds the new one)
+    Push "$R4"
+    Call RemovePathEntry
+    Pop $0
+    ; remove the now-empty folders (RmDir is a silent no-op if not empty)
+    RmDir "$R4"
+  UpgradeDone:
+
   SetOutPath "$INSTDIR"
 
 
